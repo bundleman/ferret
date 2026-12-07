@@ -61,6 +61,9 @@ func WithLogLevel(lvl logging.Level) Option {
 	}
 }
 
+// WithLogFields sets the fields every record of the run carries, in addition to the
+// timestamp and `run_id` the runtime adds itself. The map is not changed; a `run_id`
+// key in it is replaced with the identifier of the run, so concurrent runs never share one.
 func WithLogFields(fields map[string]interface{}) Option {
 	return func(options *Options) {
 		options.logging.Fields = fields

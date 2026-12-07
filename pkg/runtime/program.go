@@ -2,6 +2,8 @@ package runtime
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"runtime"
 	"strings"
 
@@ -53,6 +55,7 @@ func (p *Program) Run(ctx context.Context, setters ...Option) (result []byte, er
 		return nil, err
 	}
 
+	opts.logging.Fields = withRunID(opts.logging.Fields)
 	ctx = opts.WithContext(ctx)
 	logger := logging.FromContext(ctx)
 
@@ -139,4 +142,23 @@ func (p *Program) validateParams(opts *Options) error {
 	}
 
 	return nil
+}
+
+// withRunID returns the caller fields with a fresh run identifier. Every run of every
+// program gets its own: the identifier ties the records of one run together, including
+// the ones drivers write, and a caller field cannot be shared between concurrent runs.
+func withRunID(fields map[string]interface{}) map[string]interface{} {
+	out := make(map[string]interface{}, len(fields)+1)
+
+	for k, v := range fields {
+		out[k] = v
+	}
+
+	id := make([]byte, 16)
+	// The error is ignored: a diagnostic field must not fail a query.
+	_, _ = rand.Read(id)
+
+	out["run_id"] = hex.EncodeToString(id)
+
+	return out
 }
